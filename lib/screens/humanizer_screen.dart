@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import '../services/gemini_service.dart';
+import '../services/ai_service.dart';
 
 enum HumanizeStyle {
   casual('Casual', '😊'),
@@ -23,7 +23,7 @@ class HumanizerScreen extends StatefulWidget {
 
 class _HumanizerScreenState extends State<HumanizerScreen> {
   final _inputCtrl = TextEditingController();
-  final _gemini = GeminiService();
+  final _ai = HuggingFaceService();
   String? _result;
   bool _loading = false;
   HumanizeStyle _style = HumanizeStyle.casual;
@@ -49,7 +49,7 @@ class _HumanizerScreenState extends State<HumanizerScreen> {
     }
     setState(() { _loading = true; _result = null; });
     try {
-      final r = await _gemini.humanizeText(text, _style);
+      final r = await _ai.humanizeText(text, _style);
       setState(() => _result = r);
     } catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(
@@ -195,7 +195,7 @@ class _HumanizerScreenState extends State<HumanizerScreen> {
               color: cardColor,
               borderRadius: BorderRadius.circular(16),
               border: Border.all(
-                  color: isDark ? Colors.white12 : Colors.black),
+                  color: isDark ? Colors.white12 : Colors.black38),
             ),
             child: Column(children: [
               TextField(
