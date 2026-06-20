@@ -5,6 +5,8 @@ import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:app_links/app_links.dart';
 
+import 'screens/flashcard_screen.dart';
+
 import 'screens/login_page.dart';
 import 'screens/humanizer_screen.dart';
 import 'screens/notes_screen.dart';
@@ -13,16 +15,21 @@ import 'screens/upload_screen.dart'; // provides GenerateFlashcardsPage via type
 import 'screens/help_support_page.dart';
 import 'services/auth_service.dart';
 import 'services/profile_service.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  await dotenv.load(fileName: ".env");
+
   await Supabase.initialize(
-    url: 'https://vwacesyoucqsezfgjfok.supabase.co',
-    anonKey: 'sb_publishable_a8PjGTitVSPlSOBuu6zmtA_VsVlvSjq',
+    url: dotenv.env['SUPABASE_URL']!,
+    anonKey: dotenv.env['SUPABASE_ANON_KEY']!,
     authOptions: const FlutterAuthClientOptions(
       authFlowType: AuthFlowType.pkce,
     ),
   );
+
   runApp(const StudyDeckApp());
 }
 
@@ -158,7 +165,9 @@ class _AuthGateState extends State<AuthGate> {
     if (!uri.toString().contains('io.supabase.studydeck')) return;
     try {
       await supabase.auth.getSessionFromUrl(uri);
-    } catch (_) {}
+    } catch (e, st) {
+      debugPrint('Error: $e\n$st');
+    }
   }
 
   @override
@@ -210,7 +219,9 @@ class _MainScreenState extends State<MainScreen> {
     try {
       final p = await ProfileService().getProfile();
       if (mounted) setState(() => _avatarUrl = p['avatar_url'] ?? '');
-    } catch (_) {}
+    } catch (e, st) {
+      debugPrint('Error: $e\n$st');
+    }
   }
 
   // Nav items: 5 tabs + avatar = 6 total
@@ -543,11 +554,18 @@ class _HomeScreenState extends State<HomeScreen> {
                   final count = (d['flashcards'] as List?)?.isNotEmpty == true
                       ? (d['flashcards'][0]['count'] ?? 0) : 0;
                   return Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
-                    child: AppCard(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 16, vertical: 12),
-                      child: Row(children: [
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: GestureDetector(
+                        onTap: () => Navigator.push(context, MaterialPageRoute(
+                          builder: (_) => FlashcardScreen(
+                            deckId: d['id'].toString(),
+                            deckTitle: d['title'] ?? 'Untitled',
+                          ),
+                        )),
+                        child: AppCard(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 16, vertical: 12),
+                          child: Row(children: [
                         Container(
                           width: 40, height: 40,
                           decoration: BoxDecoration(
@@ -574,6 +592,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             color: Color(0xFF8E8E93), size: 18),
                       ]),
                     ),
+                      ),
                   );
                 }),
             ])),
@@ -675,6 +694,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
     setState(() => _uploadingAvatar = true);
     try {
       final bytes = await img.readAsBytes();
+      if (bytes.lengthInBytes > 2 * 1024 * 1024) { // 2MB limit
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Image must be under 2MB')),
+        );
+        return;
+      }
       // Normalize extension — iOS may give .heic which Supabase rejects
       String ext = img.path.split('.').last.toLowerCase();
       if (ext == 'heic' || ext == 'heif') ext = 'jpg';
@@ -891,7 +916,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           fontWeight: FontWeight.w500,
           color: isDark ? Colors.white : kDarkBg, fontSize: 15,
         ))),
-        Switch.adaptive(value: value, activeColor: kPrimary, onChanged: onChanged),
+        Switch.adaptive(value: value, activeTrackColor: kPrimary, onChanged: onChanged),
       ]),
     );
   }
@@ -1013,7 +1038,7 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
           content: Text('Passwords do not match'), backgroundColor: kSecondary)); return;
     }
-    if (_n.text.length < 6) {
+    if (_n.text.length < 8) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
           content: Text('Minimum 6 characters'), backgroundColor: kSecondary)); return;
     }

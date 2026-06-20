@@ -28,10 +28,14 @@ class _LoginPageState extends State<LoginPage> {
 
   Future<void> _signIn() async {
     final email = _emailController.text.trim();
-    final password = _passwordController.text.trim();
+    final password = _passwordController.text;
 
     if (email.isEmpty || password.isEmpty) {
       _showMessage('Please fill in all fields', isError: true);
+      return;
+    }
+    if (!email.contains('@') || !email.contains('.')) {
+      _showMessage('Please enter a valid email address', isError: true);
       return;
     }
 
@@ -46,6 +50,7 @@ class _LoginPageState extends State<LoginPage> {
       if (response.user != null && mounted) {
         // Check email confirmed
         if (response.user!.emailConfirmedAt == null) {
+          setState(() => _isLoading = false);
           _showVerificationDialog(email);
           return;
         }

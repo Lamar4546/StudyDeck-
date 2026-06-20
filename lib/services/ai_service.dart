@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import '../screens/humanizer_screen.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 // ─── HuggingFaceService ───────────────────────────────────────────────────────
 // Drop-in replacement for GeminiService / AIService.
@@ -10,7 +11,7 @@ import '../screens/humanizer_screen.dart';
 // bottom make GeminiService() and AIService() both resolve here.
 
 class HuggingFaceService {
-  static const _apiKey = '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';
+  static final _apiKey = dotenv.env['HUGGINGFACE_API_KEY']!;
   static const _model  = 'moonshotai/Kimi-K2-Instruct';
 
   // HuggingFace serverless inference — OpenAI-compatible chat completions

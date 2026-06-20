@@ -1,11 +1,7 @@
 import 'package:flutter/material.dart';
 import '../services/support_service.dart';
+import '../models/colors.dart';
 
-const kPrimary   = Color(0xFF5B5BD6);
-const kSecondary = Color(0xFFE54666);
-const kTeal      = Color(0xFF12A594);
-const kAmber     = Color(0xFFF76B15);
-const kDarkCard  = Color(0xFF1C1C1F);
 
 class HelpSupportPage extends StatefulWidget {
   const HelpSupportPage({super.key});
@@ -82,8 +78,6 @@ class _HelpSupportPageState extends State<HelpSupportPage>
           'Paste any AI-generated text in the Humanizer tab, choose a writing style, and tap Humanize. The AI rewrites it to sound natural and human.'),
       _FAQ('Can I take notes inside the app?',
           'Yes! Tap the Notes tab (pencil icon). You can write rich text notes with formatting, colors, highlights, and more. You can also convert any note into flashcards instantly.'),
-      _FAQ('My flashcards aren\'t generating properly',
-          'Make sure your Gemini API key is set correctly in ai_service.dart. Also ensure the text you\'re uploading has meaningful content (at least a few paragraphs).'),
       _FAQ('How do I change my profile photo?',
           'Go to Profile, tap your avatar circle at the top, and choose a photo from your gallery.'),
       _FAQ('Can I use the app offline?',
@@ -294,6 +288,7 @@ class _HelpSupportPageState extends State<HelpSupportPage>
             const SizedBox(height: 12),
             TextField(
               onChanged: (v) => subject = v,
+              maxLength: 100,
               decoration: InputDecoration(
                 labelText: 'Subject',
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
@@ -314,15 +309,26 @@ class _HelpSupportPageState extends State<HelpSupportPage>
               width: double.infinity, height: 52,
               child: ElevatedButton(
                 onPressed: () async {
-                  if (subject.isEmpty || message.isEmpty) return;
-                  await _svc.submitTicket(
-                      subject: subject, message: message, category: category);
-                  Navigator.pop(ctx);
-                  _loadTickets();
-                  if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                          content: Text('Ticket submitted! We\'ll respond within 24h ✅'),
-                          backgroundColor: kTeal));
+                  if (subject.isEmpty || message.isEmpty) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Please fill in all fields')),
+                    );
+                    return;
+                  }
+                  try {
+                    await _svc.submitTicket(
+                        subject: subject, message: message, category: category);
+                    Navigator.pop(ctx);
+                    _loadTickets();
+                    if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                            content: Text('Ticket submitted! We\'ll respond within 24h ✅'),
+                            backgroundColor: kTeal));
+                  } catch (e) {
+                    if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text('Failed to submit: $e'),
+                            backgroundColor: kSecondary));
+                  }
                 },
                 child: const Text('Submit Ticket'),
               ),
@@ -410,7 +416,9 @@ class _HelpSupportPageState extends State<HelpSupportPage>
     if (raw == null) return '';
     try {
       final d = DateTime.parse(raw).toLocal();
-      return '${d.day}/${d.month}/${d.year}';
+      final day   = d.day.toString().padLeft(2, '0');
+      final month = d.month.toString().padLeft(2, '0');
+      return '$day/$month/${d.year}';
     } catch (_) { return ''; }
   }
 }

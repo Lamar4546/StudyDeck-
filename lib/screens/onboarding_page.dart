@@ -96,7 +96,7 @@ class _OnboardingPageState extends State<OnboardingPage>
   void _finish() {
     Navigator.pushReplacement(
       context,
-      MaterialPageRoute(builder: (_) => const MainScreen()),
+      MaterialPageRoute(builder: (_) => const AuthGate()),
     );
   }
 
@@ -153,8 +153,9 @@ class _OnboardingPageState extends State<OnboardingPage>
             Expanded(
               child: PageView.builder(
                 controller: _pageController,
-                onPageChanged: (i) {
-                  _animController.reset();
+                onPageChanged: (i) async {
+                  await _animController.reverse();
+                  if (!mounted) return;
                   setState(() => _currentPage = i);
                   _animController.forward();
                 },
